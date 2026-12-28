@@ -1,20 +1,30 @@
 {
   "name": "@s54a/init",
-  "version": "5.0.3",
+  "version": "5.1.0",
   "description": "Project Initializer",
-  "main": "./index.js",
+  "main": "./dist/index.js",
   "type": "module",
+  "files": [
+    "dist",
+    "templates",
+    "Readme.md",
+    "LICENSE"
+  ],
   "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "bin": {
-    "init": "index.js"
+    "init": "dist/index.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/s54a/s54a-init.git"
   },
   "keywords": [
+    "Template CLI",
     "Project Initializer",
     "Initializer",
     "Init"
@@ -28,5 +38,10 @@
   "bugs": {
     "url": "https://github.com/s54a/s54a-init/issues"
   },
-  "homepage": "https://github.com/s54a/s54a-init#readme"
+  "homepage": "https://github.com/s54a/s54a-init#readme",
+  "devDependencies": {
+    "@types/inquirer": "^9.0.10",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
 }
