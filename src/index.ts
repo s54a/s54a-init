@@ -1,16 +1,28 @@
 #!/usr/bin/env node
 
-import inquirer from "inquirer";
+import inquirer, { type QuestionCollection } from "inquirer";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { execSync } from "child_process";
 import chalk from "chalk";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const CHOICES = fs.readdirSync(path.join(__dirname, "templates"));
+interface ProjectAnswers {
+  "project-choice": string;
+  "project-name": string;
+}
 
-const QUESTIONS = [
+interface CliOptions {
+  condition: string | null;
+  folderPathOrNameOrLink: string | null;
+  nodeFlagParam: string;
+}
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const TEMPLATES_DIR = path.resolve(__dirname, "..", "templates");
+const CHOICES = fs.readdirSync(TEMPLATES_DIR);
+
+const QUESTIONS: QuestionCollection<ProjectAnswers> = [
   {
     name: "project-choice",
     type: "list",
@@ -21,10 +33,9 @@ const QUESTIONS = [
     name: "project-name",
     type: "input",
     message: "Project name:",
-    validate: function (input) {
-      if (/^([A-Za-z\-\_\d])+$/.test(input)) return true;
-      else
-        return "Project name may only include letters, numbers, underscores and hashes.";
+    validate: function (input: string): boolean | string {
+      if (/^([A-Za-z\-_\d])+$/.test(input)) return true;
+      return "Project name may only include letters, numbers, underscores and hashes.";
     },
   },
 ];
@@ -38,7 +49,7 @@ const [, , condition, folderPath, nodeFlagParam] = process.argv;
 
 const [, , ...args] = process.argv;
 
-const options = {
+const options: CliOptions = {
   condition: null,
   folderPathOrNameOrLink: null,
   nodeFlagParam: "",
@@ -93,7 +104,10 @@ if (nodeFlagParam === "-y") {
   nodeFlag = true;
 }
 
-function createDirectoryContents(templatePath, newProjectPath) {
+function createDirectoryContents(
+  templatePath: string,
+  newProjectPath: string
+): void {
   const filesToCreate = fs.readdirSync(templatePath);
 
   filesToCreate.forEach((file) => {
@@ -106,17 +120,17 @@ function createDirectoryContents(templatePath, newProjectPath) {
       const contents = fs.readFileSync(origFilePath, "utf8");
 
       // Rename
-      if (file === ".npmignore") file = ".gitignore";
+      const targetFile = file === ".npmignore" ? ".gitignore" : file;
 
       if (condition === "-a") {
         fs.writeFileSync(
-          path.join(__dirname, "templates", newProjectPath, file),
+          path.join(TEMPLATES_DIR, newProjectPath, targetFile),
           contents,
           "utf8"
         );
       } else {
         fs.writeFileSync(
-          path.join(CURR_DIR, newProjectPath, file),
+          path.join(CURR_DIR, newProjectPath, targetFile),
           contents,
           "utf8"
         );
@@ -125,9 +139,8 @@ function createDirectoryContents(templatePath, newProjectPath) {
       if (condition === "-a") {
         if (file === "node_modules" && !nodeFlag) {
           return;
-        } else {
-          fs.mkdirSync(path.join(__dirname, "templates", newProjectPath, file));
         }
+        fs.mkdirSync(path.join(TEMPLATES_DIR, newProjectPath, file));
       } else {
         fs.mkdirSync(path.join(CURR_DIR, newProjectPath, file));
       }
@@ -142,10 +155,10 @@ function createDirectoryContents(templatePath, newProjectPath) {
 }
 
 if (!condition) {
-  inquirer.prompt(QUESTIONS).then((answers) => {
+  inquirer.prompt<ProjectAnswers>(QUESTIONS).then((answers) => {
     const projectChoice = answers["project-choice"];
     const projectName = answers["project-name"];
-    const templatePath = path.join(__dirname, "templates", projectChoice);
+    const templatePath = path.join(TEMPLATES_DIR, projectChoice);
     const projectPath = path.join(CURR_DIR, projectName);
 
     // Create project directory if it doesn't exist
@@ -153,9 +166,7 @@ if (!condition) {
       fs.mkdirSync(projectPath);
     } else {
       console.log(`\nProject directory '${projectName}' already exists.`);
-      {
-        process.exit(1);
-      }
+      process.exit(1);
     }
 
     createDirectoryContents(templatePath, projectName);
@@ -165,37 +176,31 @@ if (!condition) {
   // Validate folder path
   if (!folderPath) {
     console.error("\nError: provide a folder path.");
-    {
-      process.exit(1);
-    }
+    process.exit(1);
   }
 
   // Validate folder existence
   if (!fs.existsSync(folderPath)) {
     console.error("\nError: Folder does not exist.");
-    {
-      process.exit(1);
-    }
+    process.exit(1);
   }
 
   // Create project name from folder path
   const projectName = path.basename(folderPath);
 
   // Create directory for new project if it doesn't exist
-  const templateFolderPath = path.join(__dirname, "templates", projectName);
+  const templateFolderPath = path.join(TEMPLATES_DIR, projectName);
   if (!fs.existsSync(templateFolderPath)) {
     fs.mkdirSync(templateFolderPath);
   } else {
     console.log(`\nFolder '${templateFolderPath}' already exists.`);
-    {
-      process.exit(1);
-    }
+    process.exit(1);
   }
 
   // Copy contents from folderPath to projectName/template
   createDirectoryContents(folderPath, projectName);
 
-  // InformSync user about successful operation
+  // Inform user about successful operation
   if (nodeFlag) {
     console.log("\nTemplate successfully created with node_modules.");
   } else {
@@ -204,27 +209,26 @@ if (!condition) {
 } else if (condition === "-r") {
   const templateToRemove = process.argv[3];
 
+  if (!templateToRemove) {
+    console.error("\nError: provide a template name.");
+    process.exit(1);
+  }
+
   // Validate if the template exists
-  const templatePathToRemove = path.join(
-    __dirname,
-    "templates",
-    templateToRemove
-  );
+  const templatePathToRemove = path.join(TEMPLATES_DIR, templateToRemove);
   if (!fs.existsSync(templatePathToRemove)) {
     console.error(`\nError: Template '${templateToRemove}' does not exist.`);
-    {
-      process.exit(1);
-    }
+    process.exit(1);
   }
 
   // Remove the template directory
   fs.rmSync(templatePathToRemove, { recursive: true });
 
-  // InformSync user about successful operation
+  // Inform user about successful operation
   console.log(`\nTemplate '${templateToRemove}' was successfully removed.`);
 } else if (condition === "-c") {
-  const runCommand = (command) => {
-    return new Promise((resolve, reject) => {
+  const runCommand = (command: string): Promise<void> => {
+    return new Promise<void>((resolve, reject) => {
       try {
         execSync(command, { stdio: "inherit" });
         resolve(); // Resolve the promise when the command completes successfully
@@ -240,14 +244,14 @@ if (!condition) {
 
   const repoLink = process.argv[3];
 
-  if (!urlRegex.test(repoLink)) {
+  if (!repoLink || !urlRegex.test(repoLink)) {
     console.log("Invalid repository link provided.");
     process.exit(1);
   } else {
     console.log("Repository link is valid.");
   }
   const gitCommand = `git clone --depth 1 ${repoLink}`;
-  let projectName;
+  let projectName: string;
 
   // Check if a changed name is provided in the clone command
   if (repoLink.includes(" ")) {
@@ -281,7 +285,7 @@ if (!condition) {
         console.error(`Failed to remove cloned folder: ${error}`);
       }
     })
-    .catch((error) => {
+    .catch((error: unknown) => {
       console.error("Error cloning repository:", error);
       process.exit(1); // Exit the script with an error status code
     });

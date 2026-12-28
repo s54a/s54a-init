@@ -42,12 +42,16 @@ _Simply it just copies & pastes the Folders from one place to another_
 ## Folder Structure
 
     📁 init
+    ├── 📁 src
+    │   └── 📄 index.ts
+    ├── 📁 dist (generated on build)
+    │   └── 📄 index.js
     ├── 📁 templates
     │   └── 📁 templateTest
     │       ├── 📄 index.html
     │       ├── 📄 main.js
     │       └── 📄 style.css
-    ├── 📄 index.js
+    ├── ⚙️ tsconfig.json
     ├── 📜 LICENSE
     ├── 📝 Readme.md
     └── 📋 package.json
