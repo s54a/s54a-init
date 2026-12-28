@@ -1,8 +1,8 @@
 {
   "name": "@s54a/init",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "description": "Project Initializer",
-  "main": "./dist/index.js",
+  "main": "dist/index.js",
   "type": "module",
   "files": [
     "dist",
@@ -43,5 +43,6 @@
     "@types/inquirer": "^9.0.10",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2"
-  }
+  },
+  "types": "dist/index.d.ts"
 }
